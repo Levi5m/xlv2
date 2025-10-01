@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Macho Menu</title>
+<style>
+  :root { 
+    --bg: rgba(0,0,0,0.95); 
+    --accent: #6b1c6a;
+    --hover: #4a90e2;
+    --border: rgba(74, 144, 226, 0.3);
+    --sidebar: #4a90e2;
+  }
+  body { 
+    margin:0; 
+    background:transparent; 
+    font-family:'Segoe UI',Tahoma,sans-serif; 
+  }
+  .menu-wrapper { 
+    display:flex; 
+    align-items:center;
+    justify-content: flex-start;
+    height:100vh;
+    gap:6px;
+    padding-left: 30px;
+  }
+  .sidebar {
+    width:8px;
+    background:#111;
+    border-radius:20px;
+    box-shadow:inset 0 0 3px #000;
+    transition: all 0.3s ease;
+    height: 200px;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .sidebar-thumb {
+    position: absolute;
+    width: 100%;
+    height: 40px;
+    background: #2c596b;
+    border-radius: 20px;
+    top: 0;
+    transition: top 0.2s ease;
+  }
+  .menu-container { 
+    width:375px; 
+    background:var(--bg); 
+    border-radius:10px; 
+    box-shadow:0 8px 32px rgba(0,0,0,0.8); 
+    overflow:hidden;
+    border: 1px solid rgba(74, 144, 226, 0.2);
+  }
+  .header-image { 
+    width:100%; 
+    height:90px; 
+    object-fit:cover; 
+    display:block;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  }
+  .menu-header { 
+    background:rgba(0,0,0,0.9); 
+    color:#fff; 
+    font-size:12px; 
+    padding:10px 16px; 
+    font-weight:600; 
+    text-align:left;
+    letter-spacing:0.5px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .menu-section { 
+    display:none; 
+    padding:3px;
+    overflow:hidden;
+    transition: all 0.3s ease;
+  }
+  .menu-section.active { 
+    display:flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .menu-item { 
+    padding:6px 10px; 
+    margin:0; 
+    color:#fff; 
+    font-size:12px; 
+    font-weight:600; 
+    display:flex; 
+    justify-content:space-between; 
+    align-items:center; 
+    user-select:none; 
+    cursor:pointer;
+    border-radius:4px;
+    transition: all 0.2s ease;
+    background:transparent;
+  }
+  .menu-item:hover {
+    background:#0c2a3c;
+    box-shadow:inset 0 0 0 1px #2d4555;
+  }
+  .menu-item.selected { 
+    background:#0c2a3c;
+    box-shadow:inset 0 0 0 1px #2d4555;
+  }
+  .menu-item .arrow {
+    color: rgba(255,255,255,0.6);
+    font-size:16px;
+  }
+  .submenu-header { 
+    font-weight:600; 
+    padding:6px 10px; 
+    margin-bottom:0;
+    color:#fff; 
+    cursor:pointer;
+    font-size:12px;
+    transition: all 0.2s ease;
+    border-radius:4px;
+  }
+  .submenu-header:hover {
+    background:#0c2a3c;
+    box-shadow:inset 0 0 0 1px #2d4555;
+  }
+  .pill { 
+    display:flex; 
+    align-items:center; 
+    justify-content: flex-start;
+    gap:0; 
+    padding:2px; 
+    border-radius:10px; 
+    background:rgba(40,40,40,0.9);
+    border: 1px solid rgba(255,255,255,0.1);
+    width: 34px;
+    height: 18px;
+    position: relative;
+    transition: background 0.3s ease;
+    cursor: pointer;
+  }
+  .pill.on {
+    background:rgba(44, 89, 107, 0.8);
+  }
+  .toggle-circle { 
+    width:14px; 
+    height:14px; 
+    border-radius:50%; 
+    background:rgba(100,100,100,0.9);
+    border:none;
+    position: absolute;
+    left: 2px;
+    transition: all 0.3s ease;
+  }
+  .pill.on .toggle-circle { 
+    background:#fff;
+    box-shadow:0 0 6px rgba(255, 255, 255, 0.5);
+    left: 18px;
+  }
+  .pill-label {
+    display: none;
+  }
+  .menu-footer { 
+    background:rgba(0,0,0,0.9); 
+    color:#888; 
+    font-size:11px; 
+    padding:10px 16px; 
+    display:flex; 
+    justify-content:space-between; 
+    align-items:center;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+  .menu-footer .version {
+    font-weight:600;
+    color:#aaa;
+  }
+  #player-header {
+    color:#fff; 
+    font-weight:500; 
+    margin:8px 16px; 
+    padding-bottom:8px;
+    border-bottom:1px solid rgba(255,255,255,0.1);
+    font-size:13px;
+  }
+</style>
+</head>
+<body>
+<div class="menu-wrapper">
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-thumb" id="sidebar-thumb"></div>
+  </div>
+  <div class="menu-container" id="menu" style="display:block;">
+    <img class="header-image" src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExaXlxdXl0cHNnY29jeW1vNzUzb200M25yeG82em0zbTd2c2t4aWxpeiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/xA1wn6UBF0bNngIczk/giphy.gif" onerror="this.style.background='linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)';this.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'">
+    <div class="menu-header" id="menu-header">Main Menu</div>
+
+    <!-- MAIN -->
+    <div class="menu-section active" id="main-menu">
+      <div class="menu-item" data-id="self" data-submenu="self-menu">Self <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="misc" data-submenu="misc-menu">Misc <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="teleport" data-submenu="teleport-menu">Teleport <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="players" data-submenu="players-menu">Players <span class="arrow">›</span></div>
+    </div>
+
+    <!-- SELF -->
+    <div class="menu-section" id="self-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div class="menu-item" data-id="revive_native">Native Revive</div>
+      <div class="menu-item" data-id="revive_script">Script Revive</div>
+      <div class="menu-item" data-id="heal">Heal</div>
+      <div class="menu-item" data-id="clean">Clean</div>
+      <div class="menu-item" data-id="randomize_outfit">Randomize Outfit</div>
+      <div class="menu-item" data-id="invisible">Invisibility
+        <div class="pill" id="invis-pill"><div id="invis-dot" class="toggle-circle"></div></div>
+      </div>
+      <div class="menu-item" data-id="noclip">No Clip
+        <div class="pill" id="noclip-pill"><div id="noclip-dot" class="toggle-circle"></div></div>
+      </div>
+    </div>
+
+    <!-- MISC -->
+    <div class="menu-section" id="misc-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div class="menu-item" data-id="accheck">Anti Cheat Checker</div>
+      <div class="menu-item" data-id="txids">Toggle IDs
+        <div class="pill" id="txids-pill"><div id="txids-dot" class="toggle-circle"></div></div>
+      </div>
+    </div>
+
+    <!-- TELEPORT -->
+    <div class="menu-section" id="teleport-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div class="menu-item" data-id="tp_waypoint">Teleport to Waypoint</div>
+      <div class="menu-item" data-id="tp_legion">Teleport to Legion Square</div>
+      <div class="menu-item" data-id="tp_grove">Teleport to Grove Street</div>
+      <div class="menu-item" data-id="tp_mazebank">Teleport to Maze Bank Roof</div>
+      <div class="menu-item" data-id="tp_sandy">Teleport to Sandy Shores</div>
+      <div class="menu-item" data-id="tp_airport">Teleport to Airport</div>
+      <div class="menu-item" data-id="tp_chiliad">Teleport to Mount Chiliad</div>
+    </div>
+
+    <!-- PLAYERS -->
+    <div class="menu-section" id="players-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div id="players-list"></div>
+    </div>
+
+    <!-- PLAYER SUBMENU -->
+    <div class="menu-section" id="player-submenu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div id="player-header"></div>
+      <div class="menu-item" data-id="spectate">Spectate Player
+        <div class="pill" id="spectate-pill"><div id="spectate-dot" class="toggle-circle"></div></div>
+      </div>
+      <div class="menu-item" data-id="teleport">Teleport To Player</div>
+      <div class="menu-item" data-id="clone">Clone Player Outfit</div>
+    </div>
+
+    <div class="menu-footer"><span class="version">XL.lua beta</span> <span id="menu-counter">1/4</span></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  let currentMenu="main-menu";
+  window.currentPlayerId = null;
+
+  function updateSidebarHeight(){
+    const items = document.querySelectorAll(`#${currentMenu} .menu-item[data-id]`);
+    const sidebar = document.getElementById("sidebar");
+    const sidebarThumb = document.getElementById("sidebar-thumb");
+    const menuContainer = document.getElementById("menu");
+    
+    if(items.length > 0 && sidebar && menuContainer){
+      const firstItem = items[0];
+      const lastItem = items[Math.min(items.length - 1, 6)]; // Max 7 items (0-6)
+      
+      const menuRect = menuContainer.getBoundingClientRect();
+      const firstRect = firstItem.getBoundingClientRect();
+      const lastRect = lastItem.getBoundingClientRect();
+      
+      // Calculate the offset from menu top to first item
+      const offsetFromTop = firstRect.top - menuRect.top - 10; // Adjusted to align with menu items
+      
+      // Calculate height from first to last visible item
+      const height = lastRect.bottom - firstRect.top;
+      
+      // Position sidebar relative to its container
+      sidebar.style.marginTop = offsetFromTop + "px";
+      sidebar.style.height = height + "px";
+      
+      // Update thumb height based on visible items
+      const thumbHeight = Math.max(20, height / Math.max(items.length, 7) * 7);
+      sidebarThumb.style.height = thumbHeight + "px";
+      
+      console.log("Sidebar positioned at offset:", offsetFromTop, "with height:", height);
+    }
+  }
+
+  function updateScrollThumb(index, totalItems){
+    const sidebarThumb = document.getElementById("sidebar-thumb");
+    const sidebar = document.getElementById("sidebar");
+    if(sidebarThumb && sidebar && totalItems > 0){
+      const maxScroll = sidebar.offsetHeight - sidebarThumb.offsetHeight;
+      const scrollPosition = (index / (totalItems - 1)) * maxScroll;
+      sidebarThumb.style.top = scrollPosition + "px";
+    }
+  }
+
+  function setMenu(id){
+    document.querySelectorAll(".menu-section").forEach(s=>s.classList.remove("active"));
+    const t=document.getElementById(id);
+    if(t){ t.classList.add("active"); currentMenu=id; }
+    setTimeout(updateSidebarHeight, 100);
+  }
+
+  function updateSelection(idx){
+    const items=document.querySelectorAll(`#${currentMenu} .menu-item[data-id]`);
+    if(items.length===0) return;
+    items.forEach((it,i)=>it.classList.toggle("selected",i===idx));
+    if(items[idx]) document.getElementById("menu-header").textContent=items[idx].dataset.id.replace(/_/g,' ').replace(/\b\w/g, l => l.toUpperCase());
+    const totalItems = items.length;
+    document.getElementById("menu-counter").textContent=(idx+1)+"/"+totalItems;
+    updateSidebarHeight();
+    updateScrollThumb(idx, totalItems);
+  }
+
+  window.addEventListener('load', function() {
+    setTimeout(updateSidebarHeight, 200);
+  });
+
+  window.addEventListener("message", function(event){
+    const d = event.data;
+    if(!d) return;
+
+    if(d.action==="show"){ 
+      document.getElementById("menu").style.display="block"; 
+      setTimeout(updateSidebarHeight, 100);
+    }
+    if(d.action==="hide"){ document.getElementById("menu").style.display="none"; }
+    if(d.action==="set_invis"){
+      const on=!!d.data.on;
+      document.getElementById("invis-dot").classList.toggle("on",on);
+      document.getElementById("invis-pill").classList.toggle("on",on);
+    }
+    if(d.action==="set_txids"){
+      const on=!!d.data.on;
+      document.getElementById("txids-dot").classList.toggle("on",on);
+      document.getElementById("txids-pill").classList.toggle("on",on);
+    }
+    if(d.action==="set_noclip"){
+      const on=!!d.data.on;
+      document.getElementById("noclip-dot").classList.toggle("on",on);
+      document.getElementById("noclip-pill").classList.toggle("on",on);
+    }
+    if(d.action==="set_spectate"){
+      const on=!!d.data.on;
+      document.getElementById("spectate-dot").classList.toggle("on",on);
+      document.getElementById("spectate-pill").classList.toggle("on",on);
+    }
+    if(d.action==="submenu_open") setMenu(d.menu);
+    if(d.action==="highlight") updateSelection(d.index||0);
+    if(d.action==="update_players"){
+      const list=document.getElementById("players-list");
+      list.innerHTML="";
+      (d.players||[]).forEach((p)=>{
+        const item=document.createElement("div");
+        item.className="menu-item";
+        item.dataset.id="player_" + p.id;
+        item.textContent=`${p.name} [${p.id}] - ${Math.floor(p.dist)}m`;
+        list.appendChild(item);
+      });
+      setTimeout(updateSidebarHeight, 100);
+    }
+    if(d.action==="set_player_header"){
+      document.getElementById("player-header").textContent=`${d.name} [${d.id}] – ${Math.floor(d.dist)}m`;
+      window.currentPlayerId = d.id;
+    }
+  });
+})();
+</script>
+</body>
+</html>
